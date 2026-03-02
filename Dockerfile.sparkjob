@@ -2,5 +2,4 @@ FROM spark:3.5.7-java17-python3
 
 WORKDIR /app
 
-# Copia seus scripts pyspark
 COPY jobs /app/jobs

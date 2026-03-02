@@ -51,7 +51,7 @@ def fetch_page(
         try:
             r = requests.get(api_base(), params=params, timeout=timeout_sec)
 
-            # Erros transitórios clássicos: faz retry
+            
             if r.status_code in (429, 500, 502, 503, 504):
                 raise RuntimeError(f"Transient HTTP {r.status_code}: {r.text[:200]}")
 

@@ -4,22 +4,22 @@ from pyspark.sql import SparkSession, functions as F, types as T
 
 
 def build_spark():
-    # Configs S3A para MinIO
-    endpoint = os.environ["MINIO_ENDPOINT"]  # ex: http://minio:9000 (no compose)
+    
+    endpoint = os.environ["MINIO_ENDPOINT"]  
     access_key = os.environ["MINIO_ACCESS_KEY"]
     secret_key = os.environ["MINIO_SECRET_KEY"]
 
     spark = (
         SparkSession.builder.appName("bronze-to-silver-openbrewery")
         .config("spark.sql.shuffle.partitions", "8")
-        # S3A / MinIO
+
         .config("spark.hadoop.fs.s3a.endpoint", endpoint)
         .config("spark.hadoop.fs.s3a.access.key", access_key)
         .config("spark.hadoop.fs.s3a.secret.key", secret_key)
         .config("spark.hadoop.fs.s3a.path.style.access", "true")
         .config("spark.hadoop.fs.s3a.connection.ssl.enabled", "false")
         .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem")
-        # Evita algumas dores com MinIO/S3A
+  
         .config("spark.hadoop.fs.s3a.connection.maximum", "50")
         .config("spark.hadoop.fs.s3a.attempts.maximum", "10")
         .config("spark.hadoop.fs.s3a.paging.maximum", "1000")
@@ -30,7 +30,7 @@ def build_spark():
 
 def main():
     bucket = os.environ["MINIO_BUCKET"]
-    ingestion_date = os.getenv("INGESTION_DATE")  # opcional: processar um dia específico
+    ingestion_date = os.getenv("INGESTION_DATE")  
 
     bronze_base = f"s3a://{bucket}/bronze/openbrewery"
     if ingestion_date:
@@ -42,7 +42,7 @@ def main():
 
     spark = build_spark()
 
-    # Schema explícito do envelope (deixa a leitura mais estável)
+    
     record_schema = T.StructType(
         [
             T.StructField("id", T.StringType(), True),
@@ -53,7 +53,7 @@ def main():
             T.StructField("state", T.StringType(), True),
             T.StructField("postal_code", T.StringType(), True),
             T.StructField("country", T.StringType(), True),
-            T.StructField("longitude", T.StringType(), True),  # vem como string às vezes
+            T.StructField("longitude", T.StringType(), True),  
             T.StructField("latitude", T.StringType(), True),
             T.StructField("phone", T.StringType(), True),
             T.StructField("website_url", T.StringType(), True),
@@ -74,7 +74,7 @@ def main():
 
     raw = spark.read.schema(envelope_schema).json(bronze_path)
 
-    # Explode records (lista) -> linhas
+    
     df = (
         raw.select(
             "ingestion_date",
@@ -100,13 +100,13 @@ def main():
         )
     )
 
-    # Remove registros sem id (defensivo)
+    
     df = df.filter(F.col("brewery_id").isNotNull())
 
-    # Regras simples e defensivas
+    
     df = df.dropDuplicates(["brewery_id"])
 
-    # Normalização (defensiva contra null)
+    
     df = (
         df.withColumn("country", F.upper(F.trim(F.coalesce(F.col("country"), F.lit("UNKNOWN")))))
         .withColumn("state", F.trim(F.coalesce(F.col("state"), F.lit("UNKNOWN"))))
@@ -114,7 +114,7 @@ def main():
         .withColumn("brewery_type", F.lower(F.trim(F.coalesce(F.col("brewery_type"), F.lit("unknown")))))
     )
 
-    # Particionamento por localização (o enunciado pede)
+    
     (
         df.write.mode("overwrite")
         .partitionBy("country", "state", "city")

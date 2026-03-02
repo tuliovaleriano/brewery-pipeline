@@ -62,7 +62,7 @@ function Apply-And-Wait($file, $kindToWait, $nameToWait) {
 
 function Run-Job($jobName, $file) {
   Write-Host "==> Running job: $jobName"
-  # If job exists from previous run, delete it to allow re-run
+  
   kubectl -n $NAMESPACE delete job $jobName --ignore-not-found | Out-Null
   kubectl apply -f $file | Out-Host
 
