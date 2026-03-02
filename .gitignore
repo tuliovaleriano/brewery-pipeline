@@ -1,0 +1,18 @@
+# secrets
+.env
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# spark/ivy cache
+.ivy2/
+
+# local kubeconfigs
+*.kubeconfig.yaml
+*.kubeconfig.fixed.yaml
+
+# OS/editor
+.DS_Store
+.vscode/

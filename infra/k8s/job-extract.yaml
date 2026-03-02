@@ -1,0 +1,23 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: extract-to-bronze
+  namespace: brewery
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: extractor
+          image: brewery-extractor
+          imagePullPolicy: IfNotPresent
+          command: ["python", "/app/jobs/extract/extract_breweries.py"]
+          env:
+            - name: MINIO_ENDPOINT
+              value: "http://minio:9000"
+            - name: MINIO_ACCESS_KEY
+              value: "minioadmin"
+            - name: MINIO_SECRET_KEY
+              value: "minioadmin"
+            - name: MINIO_BUCKET
+              value: "datalake"

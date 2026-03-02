@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: bronze-to-silver
+  namespace: brewery
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: spark
+          image: brewery-sparkjob
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh","-lc"]
+          args:
+            - >
+              /opt/spark/bin/spark-submit
+              --packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.262
+              /app/jobs/transform/bronze_to_silver.py
+          env:
+            - name: SPARK_SUBMIT_OPTS
+              value: "-Divy.cache.dir=/tmp/.ivy2 -Divy.home=/tmp/.ivy2"
+            - name: MINIO_ENDPOINT
+              value: "http://minio:9000"
+            - name: MINIO_ACCESS_KEY
+              value: "minioadmin"
+            - name: MINIO_SECRET_KEY
+              value: "minioadmin"
+            - name: MINIO_BUCKET
+              value: "datalake"
+          volumeMounts:
+            - name: ivy
+              mountPath: /tmp/.ivy2
+      volumes:
+        - name: ivy
+          emptyDir: {}
